@@ -1,37 +1,3 @@
 #EXTM3U
-
 #EXTINF:-1 tvg-id="SonyHD.in" tvg-name="Sony HD" group-title="Sony Channels",Sony HD
-http://example.com/stream/sony_hd.m3u8
-
-#EXTINF:-1 tvg-id="SonySabHD.in" tvg-name="Sony SAB HD" group-title="Sony Channels",Sony SAB HD
-http://example.com/stream/sony_sab_hd.m3u8
-
-#EXTINF:-1 tvg-id="SonyMaxHD.in" tvg-name="Sony MAX HD" group-title="Sony Channels",Sony MAX HD
-http://example.com/stream/sony_max_hd.m3u8
-
-#EXTINF:-1 tvg-id="SonyPal.in" tvg-name="Sony PAL" group-title="Sony Channels",Sony PAL
-http://example.com/stream/sony_pal.m3u8
-
-#EXTINF:-1 tvg-id="SonyTen1HD.in" tvg-name="Sony TEN 1 HD" group-title="Sony Channels",Sony TEN 1 HD
-http://example.com/stream/sony_ten1_hd.m3u8
-
-#EXTINF:-1 tvg-id="SonyTen2HD.in" tvg-name="Sony TEN 2 HD" group-title="Sony Channels",Sony TEN 2 HD
-http://example.com/stream/sony_ten2_hd.m3u8
-
-#EXTINF:-1 tvg-id="SonyTen3HD.in" tvg-name="Sony TEN 3 HD" group-title="Sony Channels",Sony TEN 3 HD
-http://example.com/stream/sony_ten3_hd.m3u8
-
-#EXTINF:-1 tvg-id="SonyTen5HD.in" tvg-name="Sony TEN 5 HD" group-title="Sony Channels",Sony TEN 5 HD
-http://example.com/stream/sony_ten5_hd.m3u8
-
-#EXTINF:-1 tvg-id="SonyBBC.in" tvg-name="Sony BBC Earth HD" group-title="Sony Channels",Sony BBC Earth HD
-http://example.com/stream/sony_bbc_earth_hd.m3u8
-
-#EXTINF:-1 tvg-id="SonyMarathi.in" tvg-name="Sony Marathi" group-title="Sony Channels",Sony Marathi
-http://example.com/stream/sony_marathi.m3u8
-
-#EXTINF:-1 tvg-id="SonyAath.in" tvg-name="Sony Aath" group-title="Sony Channels",Sony Aath
-http://example.com/stream/sony_aath.m3u8
-
-#EXTINF:-1 tvg-id="SonyWah.in" tvg-name="Sony Wah" group-title="Sony Channels",Sony Wah
-http://example.com/stream/sony_wah.m3u8
+http://livebox.pro/live/Geetha123/Geetha123/CHANNEL_ID.m3u8
