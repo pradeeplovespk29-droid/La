@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>M3U Playlist Player</title>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #121212;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    header {
+      padding: 10px 14px;
+      background: #1e1e1e;
+      border-bottom: 1px solid #333;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    header .title {
+      font-size: 16px;
+      font-weight: bold;
+      margin-right: auto;
+    }
+    input[type="text"] {
+      padding: 7px 10px;
+      border-radius: 4px;
+      border: 1px solid #444;
+      background: #252525;
+      color: #fff;
+      min-width: 220px;
+    }
+    button, label.upload-btn {
+      padding: 7px 12px;
+      border-radius: 4px;
+      border: 1px solid #444;
+      background: #2c2c2c;
+      color: #fff;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    button:hover, label.upload-btn:hover {
+      background: #3a3a3a;
+    }
+    button.active-filter {
+      background: #1d6fa5;
+      border-color: #3898d8;
+    }
+    input[type="file"] {
+      display: none;
+    }
+    .container {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+    .sidebar {
+      width: 300px;
+      background: #181818;
+      overflow-y: auto;
+      border-right: 1px solid #333;
+    }
+    .status {
+      padding: 8px 12px;
+      font-size: 12px;
+      color: #bbb;
+      background: #151515;
+      border-bottom: 1px solid #282828;
+    }
+    .channel-btn {
+      width: 100%;
+      padding: 11px 13px;
+      background: transparent;
+      color: #eee;
+      border: none;
+      border-bottom: 1px solid #242424;
+      text-align: left;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .channel-btn:hover, .channel-btn.active {
+      background: #2a2a2a;
+      color: #4ea8de;
+    }
+    .player-area {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #000;
+      padding: 12px;
+    }
+    video {
+      width: 100%;
+      max-height: 85vh;
+      background: #000;
+    }
+    @media (max-width: 768px) {
+      .container { flex-direction: column; }
+      .sidebar { width: 100%; height: 220px; border-right: none; border-bottom: 1px solid #333; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title">M3U Auto Loader</div>
+
+    <label class="upload-btn" for="m3uFile">Upload .M3U</label>
+    <input type="file" id="m3uFile" accept=".m3u,.m3u8,text/plain" />
+
+    <input type="text" id="m3uUrl" placeholder="Paste M3U URL here..." />
+    <button id="loadUrlBtn">Load URL</button>
+
+    <button id="sonyFilterBtn" class="active-filter">Sony Only: ON</button>
+  </header>
+
+  <div class="container">
+    <div class="sidebar">
+      <div class="status" id="statusText">Koi M3U file ya URL load karein.</div>
+      <div id="channelList"></div>
+    </div>
+    <div class="player-area">
+      <video id="video" controls autoplay playsinline></video>
+    </div>
+  </div>
+
+  <script>
+    let allChannels = [];
+    let sonyOnly = true;
+    let hls = null;
+
+    const video = document.getElementById("video");
+    const listEl = document.getElementById("channelList");
+    const statusEl = document.getElementById("statusText");
+    const fileInput = document.getElementById("m3uFile");
+    const urlInput = document.getElementById("m3uUrl");
+    const loadUrlBtn = document.getElementById("loadUrlBtn");
+    const sonyFilterBtn = document.getElementById("sonyFilterBtn");
+
+    function parseM3U(content) {
+      const lines = content.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const parsed = [];
+      let currentName = "";
+      let currentGroup = "";
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        if (line.startsWith("#EXTINF")) {
+          const groupMatch = line.match(/group-title="([^"]*)"/i);
+          currentGroup = groupMatch ? groupMatch[1] : "";
+
+          const commaIndex = line.lastIndexOf(",");
+          currentName = commaIndex !== -1 ? line.slice(commaIndex + 1).trim() : "Unknown Channel";
+        } else if (!line.startsWith("#")) {
+          if (currentName) {
+            parsed.push({
+              name: currentName,
+              group: currentGroup,
+              url: line
+            });
+            currentName = "";
+            currentGroup = "";
+          }
+        }
+      }
+      return parsed;
+    }
+
+    function renderChannels() {
+      listEl.innerHTML = "";
+      const filtered = sonyOnly
+        ? allChannels.filter(ch =>
+            ch.name.toLowerCase().includes("sony") ||
+            ch.group.toLowerCase().includes("sony")
+          )
+        : allChannels;
+
+      statusEl.textContent = `Showing ${filtered.length} of ${allChannels.length} channels (${sonyOnly ? "Sony Only" : "All"})`;
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="status">Is filter mein koi channel nahi mila.</div>`;
+        return;
+      }
+
+      filtered.forEach((ch, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "channel-btn";
+        btn.textContent = ch.name;
+        btn.title = ch.group ? `${ch.name} (${ch.group})` : ch.name;
+        btn.onclick = () => playChannel(ch.url, btn);
+        listEl.appendChild(btn);
+
+        if (idx === 0) {
+          btn.classList.add("active");
+        }
+      });
+    }
+
+    function playChannel(url, btnElement) {
+      document.querySelectorAll(".channel-btn").forEach(b => b.classList.remove("active"));
+      if (btnElement) btnElement.classList.add("active");
+
+      if (hls) {
+        hls.destroy();
+        hls = null;
+      }
+
+      if (Hls.isSupported() && url.includes(".m3u8")) {
+        hls = new Hls();
+        hls.loadSource(url);
+        hls.attachMedia(video);
+        hls.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(() => {}));
+      } else {
+        video.src = url;
+        video.play().catch(() => {});
+      }
+    }
+
+    fileInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        allChannels = parseM3U(ev.target.result);
+        renderChannels();
+      };
+      reader.readAsText(file);
+    });
+
+    loadUrlBtn.addEventListener("click", async () => {
+      const url = urlInput.value.trim();
+      if (!url) return;
+      statusEl.textContent = "Playlist load ho rahi hai...";
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const text = await res.text();
+        allChannels = parseM3U(text);
+        renderChannels();
+      } catch (err) {
+        statusEl.textContent = `Load error (CORS ya network issue ho sakta hai): ${err.message}`;
+      }
+    });
+
+    sonyFilterBtn.addEventListener("click", () => {
+      sonyOnly = !sonyOnly;
+      sonyFilterBtn.textContent = sonyOnly ? "Sony Only: ON" : "Sony Only: OFF";
+      sonyFilterBtn.classList.toggle("active-filter", sonyOnly);
+      renderChannels();
+    });
+  </script>
+</body>
+</html>
